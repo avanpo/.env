@@ -1,0 +1,72 @@
+# Ghostty configuration for macOS
+# Validate with: ghostty +validate-config
+
+# === Font & Appearance ===
+font-family = JetBrainsMono Nerd Font
+# Alternative to match Linux Xresources:
+# font-family = DejaVuSansM Nerd Font
+font-size = 13
+
+theme = TokyoNight
+
+window-padding-x = 10
+window-padding-y = 10
+window-padding-balance = true
+
+# Dim inactive splits (similar to picom inactive-dim = 0.2)
+unfocused-split-opacity = 0.8
+
+# Compact native macOS tabs directly in the titlebar
+macos-titlebar-style = tabs
+
+# === Behavior ===
+# Always start new Ghostty windows fresh (don't restore tabs from other windows)
+window-save-state = never
+
+# Scrollback buffer in bytes (~10 MB)
+scrollback-limit = 10000000
+
+# Make Option act as Alt/Meta for zsh vi-mode, fzf, vim, and tmux
+macos-option-as-alt = true
+
+# Don't hide mouse cursor aggressively, open URLs with Cmd+Click
+mouse-hide-while-typing = true
+
+# === Quick Terminal (global drop-down/floating terminal) ===
+quick-terminal-position = top
+quick-terminal-animation-duration = 0.1
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
+# === Tabs & Splits (fast terminal switching) ===
+# Note: macOS defaults already give you:
+#   Cmd+T          -> new tab
+#   Cmd+1..9       -> jump directly to tab 1..9 (like i3 workspaces)
+#   Cmd+W          -> close current split/tab
+#   Cmd+`          -> cycle Ghostty windows
+#   Cmd+Shift+Enter -> zoom/unzoom current split
+
+# Cycle tabs like browser / i3 workspaces
+keybind = ctrl+tab=next_tab
+keybind = ctrl+shift+tab=previous_tab
+
+# Split panes
+keybind = super+d=new_split:right
+keybind = super+shift+d=new_split:down
+keybind = super+shift+enter=toggle_split_zoom
+keybind = super+equal=equalize_splits
+
+# Move focus between splits (vim keys + arrows)
+keybind = super+alt+h=goto_split:left
+keybind = super+alt+j=goto_split:down
+keybind = super+alt+k=goto_split:up
+keybind = super+alt+l=goto_split:right
+keybind = super+alt+left=goto_split:left
+keybind = super+alt+down=goto_split:down
+keybind = super+alt+up=goto_split:up
+keybind = super+alt+right=goto_split:right
+
+# Resize splits
+keybind = super+ctrl+h=resize_split:left,40
+keybind = super+ctrl+j=resize_split:down,40
+keybind = super+ctrl+k=resize_split:up,40
+keybind = super+ctrl+l=resize_split:right,40

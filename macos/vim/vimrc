@@ -1,0 +1,5 @@
+" macOS wrapper around shared ~/.env/vimrc
+source ~/.env/vimrc
+
+" macOS uses the '*' (unnamed) register for system clipboard instead of '+' (unnamedplus)
+set clipboard=unnamed

@@ -1,0 +1,34 @@
+# macOS packages, apps, and fonts
+# Install with: brew bundle --file=~/.env/macos/Brewfile
+
+# Shell & prompt
+brew "starship"
+brew "zsh-autosuggestions"
+brew "zsh-syntax-highlighting"
+
+# Terminal navigation & CLI ergonomics
+brew "fzf"
+brew "zoxide"
+brew "ripgrep"
+brew "fd"
+brew "eza"
+brew "bat"
+brew "btop"
+brew "yazi"
+brew "tmux"
+
+# Editor, VCS & runtime (Homebrew vim includes +clipboard support on macOS)
+brew "vim"
+brew "git"
+brew "python"
+brew "go"
+
+# Terminal, launcher, window management & key remapping
+cask "ghostty"
+cask "raycast"
+cask "hammerspoon"
+cask "karabiner-elements"
+
+# Nerd Fonts (DejaVu matches Linux Xresources; JetBrains Mono is crisp on Retina)
+cask "font-jetbrains-mono-nerd-font"
+cask "font-dejavu-sans-mono-nerd-font"

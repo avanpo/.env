@@ -1,0 +1,259 @@
+# Interactive zsh configuration for macOS
+# Ported & modernized from ~/.env/bashrc and ~/.env/inputrc
+
+# Ensure Homebrew is in PATH even in non-login interactive shells
+if [[ -x /opt/homebrew/bin/brew ]] && [[ -z "$HOMEBREW_PREFIX" ]]; then
+	eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+
+# === Environment ===
+export EDITOR='vim'
+export VISUAL='vim'
+export PAGER='less -RS'
+export LESSHISTFILE='/dev/null'
+
+if command -v go >/dev/null 2>&1; then
+	export GOPATH="$(go env GOPATH)"
+fi
+
+# === History ===
+HISTFILE="${ZDOTDIR:-$HOME}/.zsh_history"
+HISTSIZE=100000
+SAVEHIST=100000
+
+setopt APPEND_HISTORY
+setopt SHARE_HISTORY
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_SPACE
+setopt HIST_REDUCE_BLANKS
+setopt EXTENDED_HISTORY
+
+# === General Options ===
+setopt AUTO_CD
+setopt INTERACTIVE_COMMENTS
+setopt NO_BEEP
+
+# === Completion (matches ~/.env/inputrc behavior) ===
+autoload -Uz compinit
+compinit -C
+
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' # case-insensitive
+zstyle ':completion:*' menu select
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+# === Vi Mode & Keybindings ===
+bindkey -v
+export KEYTIMEOUT=1 # remove Esc delay
+
+# Allow backspace past insert start
+bindkey -M viins '^?' backward-delete-char
+bindkey -M viins '^H' backward-delete-char
+
+# Prefix history search on Up/Down arrows and vi normal k/j (like inputrc)
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
+bindkey '^[OA' up-line-or-beginning-search
+bindkey '^[OB' down-line-or-beginning-search
+bindkey -M vicmd 'k' up-line-or-beginning-search
+bindkey -M vicmd 'j' down-line-or-beginning-search
+
+# Edit current command line in $EDITOR with 'v' in normal mode
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey -M vicmd 'v' edit-command-line
+
+# Visual cursor shape for vi mode (beam = insert, block = normal)
+function zle-keymap-select {
+	if [[ ${KEYMAP} == vicmd ]] || [[ $1 == 'block' ]]; then
+		echo -ne '\e[2 q'
+	else
+		echo -ne '\e[6 q'
+	fi
+}
+zle -N zle-keymap-select
+
+function zle-line-init {
+	echo -ne '\e[6 q'
+}
+zle -N zle-line-init
+
+# === Aliases ===
+alias sudo='sudo '
+alias grep='grep --color=auto'
+alias less='less -RS'
+
+if command -v eza >/dev/null 2>&1; then
+	alias ls='eza --color=auto'
+	alias l='eza -lah --group-directories-first'
+	alias la='eza -a'
+	alias ll='eza -lah --color=always --group-directories-first | less'
+	alias lt='eza -lah --sort=modified'
+else
+	alias ls='ls -G'
+	alias l='ls -lah'
+	alias la='ls -a'
+	alias ll='CLICOLOR_FORCE=1 ls -lah | less'
+	alias lt='ls -lahtr'
+fi
+
+alias q='exit'
+alias psg='ps aux | grep -i'
+
+# macOS clipboard & open (matching Linux xclip / xdg-open aliases)
+alias c='pbcopy'
+alias co='pbpaste'
+alias o='open'
+
+alias ..='cd ..'
+alias ...='cd ../..'
+alias vi='vim'
+
+alias diskspace='df -h'
+alias dirspace='du -sh *'
+
+# === Functions (ported from ~/.env/bashrc for macOS/zsh) ===
+
+# Directory size and file-count overview
+dirinfo() {
+	df -h . | sed -n 2p | awk '{print "Partition usage:", $3, "of", $2}'
+	local len
+	len=$(ls -a | awk '{print length}' | sort -rn | head -1)
+
+	local dir_space dir_files
+	dir_space=$(du -sh . | awk '{print $1}')
+	dir_files=$(find . -type f | wc -l | tr -d ' ')
+	printf "%-5s \033[34;1m%-${len}s\033[0m  %d\n" "$dir_space" "." "$dir_files"
+
+	local p name space num_files
+	for p in *(N); do
+		name=$(basename "$p")
+		if [[ -d "$p" ]]; then
+			space=$(du -sh "$p" | awk '{print $1}')
+			num_files=$(find "$p" -type f | wc -l | tr -d ' ')
+			printf "%-5s \033[34;1m%-${len}s\033[0m  %d\n" "$space" "$name" "$num_files"
+		else
+			space=$(ls -lh "$p" | awk '{print $5}')
+			printf "%-5s %-${len}s\n" "$space" "$name"
+		fi
+	done
+}
+
+# Look up a specific flag inside a command's man page
+manopt() {
+	local cmd=$1 opt=$2
+	[[ $opt == -* ]] || { (( ${#opt} == 1 )) && opt="-$opt" || opt="--$opt"; }
+	man "$cmd" | col -b | awk -v opt="$opt" -v RS= '$0 ~ "(^|,)[[:blank:]]+" opt "([[:punct:][:space:]]|$)"'
+}
+
+# Print terminal ANSI palette
+colors() {
+	echo -e "\033[0mNO_COLOR"
+	echo -e "\033[0;30mBLACK  \t\t\033[1;30mLIGHT_BLACK"
+	echo -e "\033[0;31mRED    \t\t\033[1;31mLIGHT_RED"
+	echo -e "\033[0;32mGREEN  \t\t\033[1;32mLIGHT_GREEN"
+	echo -e "\033[0;33mYELLOW \t\t\033[1;33mLIGHT_YELLOW"
+	echo -e "\033[0;34mBLUE   \t\t\033[1;34mLIGHT_BLUE"
+	echo -e "\033[0;35mMAGENTA\t\t\033[1;35mLIGHT_MAGENTA"
+	echo -e "\033[0;36mCYAN   \t\t\033[1;36mLIGHT_CYAN"
+	echo -e "\033[0;37mGREY   \t\t\033[1;37mWHITE"
+}
+
+# Networking
+ipaddr() { dig +short myip.opendns.com @resolver1.opendns.com; }
+ipaddrl() { ifconfig | awk '/inet / && $2 != "127.0.0.1" { print $2 }'; }
+
+# Base conversion
+d2x() { echo "obase=16;${1}" | bc | awk '{print tolower($0)}'; }
+d2b() { echo "obase=2;${1}" | bc; }
+x2d() { echo "ibase=16;${1:u}" | bc; }
+x2b() { echo "ibase=16;obase=2;${1:u}" | bc; }
+b2d() { echo "ibase=2;${1}" | bc; }
+b2x() { echo "ibase=2;obase=10000;${1}" | bc | awk '{print tolower($0)}'; }
+
+# Epoch timestamps (macOS BSD date)
+time2date() { date -r "$1"; }
+date2time() {
+	local tz="${2:-PST}"
+	TZ="$tz" date -j -f "%Y-%m-%d %H:%M:%S" "$1" +"%s" 2>/dev/null || \
+		TZ="$tz" date -j -f "%Y-%m-%d" "$1" +"%s"
+}
+
+# Random token directly to macOS clipboard
+token() {
+	LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "${1:-32}" | pbcopy
+	echo "Copied to clipboard."
+}
+
+# Quick string MD5 (matches bashrc behavior; falls back to /sbin/md5 with flags)
+md5str() { printf '%s' "$1" | /sbin/md5 -q; }
+
+# Media splice
+vsplice() {
+	ffmpeg -i "$1" -ss "$2" -t "$3" -vcodec copy -acodec copy "$4"
+}
+
+# Yazi wrapper: cd into the directory you quit yazi in (just like ranger --choosedir)
+y() {
+	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+	yazi "$@" --cwd-file="$tmp"
+	if cwd="$(command cat -- "$tmp")" && [[ -n "$cwd" ]] && [[ "$cwd" != "$PWD" ]]; then
+		builtin cd -- "$cwd"
+	fi
+	rm -f -- "$tmp"
+}
+
+# Notes & journal
+notes() {
+	cd "$HOME/files/notes" || return
+}
+
+journal() {
+	local dir="$HOME/files/notes/journal"
+	local today file i=1
+	today=$(date +%Y-%m-%d)
+	file="${today}.md"
+
+	mkdir -p "$dir" && cd "$dir" || return
+	while [[ -e "$file" ]]; do
+		file="${today}-${i}.md"
+		(( i++ ))
+	done
+	printf -- '---\ncreated: %s\n---\n\n# %s\n\n\n' \
+		"$today" "$today" > "$file"
+	"${EDITOR:-vim}" + "$file"
+}
+
+# === Modern CLI Tool Integrations ===
+if command -v fzf >/dev/null 2>&1; then
+	source <(fzf --zsh)
+fi
+
+if command -v zoxide >/dev/null 2>&1; then
+	eval "$(zoxide init zsh)"
+fi
+
+# Prompt (Starship if installed, otherwise clean fallback matching bashrc PS1)
+if command -v starship >/dev/null 2>&1; then
+	eval "$(starship init zsh)"
+else
+	if [[ -n "$SSH_CLIENT" ]]; then
+		PROMPT='%B%F{green}%n@%F{blue}%m%f%b:%B%F{blue}%~%f%b%# '
+	else
+		PROMPT='%B%F{green}%n@%m%f%b:%B%F{blue}%~%f%b%# '
+	fi
+fi
+
+# Homebrew zsh plugins (syntax highlighting must be sourced last)
+if [[ -n "$HOMEBREW_PREFIX" ]]; then
+	[[ -f "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && \
+		source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+	[[ -f "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] && \
+		source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+fi
+
+# === Machine-specific local config ===
+[[ -f "$HOME/.config/zshrc" ]] && source "$HOME/.config/zshrc"

@@ -24,17 +24,10 @@ Plug 'dylanaraps/wal.vim'
 Plug 'google/vim-maktaba'
 Plug 'google/vim-glaive'
 Plug 'google/vim-codefmt'
-" code autocomplete
-Plug 'ycm-core/YouCompleteMe', { 'do': 'python install.py --all' }
 " golang
 Plug 'fatih/vim-go', { 'for': 'go', 'do': ':GoUpdateBinaries' }
 
 call plug#end()
-
-" plugin behavior
-""""""""""""""""
-let g:ycm_autoclose_preview_window_after_insertion = 1
-let g:ycm_autoclose_preview_window_after_completion = 1
 
 " behavior
 """"""""""""""""
